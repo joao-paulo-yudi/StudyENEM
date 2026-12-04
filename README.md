@@ -1,4 +1,4 @@
-# StudyENEM
+# estudenem
 
 Plataforma de apoio ao planejamento de estudos para o ENEM baseada em Learning Analytics
 (TCC — Bacharelado em Ciência da Computação, IFSP Campus Salto).
@@ -135,7 +135,7 @@ Ele é operado por `scripts/avaliacao.sh`. O passo a passo está em [docs/AVALIA
 
 ## Banco de dados
 
-O esquema e o banco de questões são criados por **migrations do EF Core** (`backend/StudyENEM.API/Data/Migrations/`),
+O esquema e o banco de questões são criados por **migrations do EF Core** (`backend/src/Estudenem.Infrastructure/Persistence/Migrations/`),
 aplicadas automaticamente quando a API sobe:
 
 | Migration | Conteúdo |
@@ -147,17 +147,19 @@ aplicadas automaticamente quando a API sobe:
 | `ConsentimentoLgpd` | Colunas do aceite em `usuario`: versão e data dos termos, faixa etária e autorização do responsável |
 
 As questões ficam no banco, carregadas por esse script. As **imagens são arquivos** em
-`backend/StudyENEM.API/wwwroot/midia/`, servidos pelo backend em `/midia`, que é o caminho usado no Markdown das
+`backend/src/Estudenem.Api/wwwroot/midia/`, servidos pelo backend em `/midia`, que é o caminho usado no Markdown das
 questões. Tanto o script quanto as imagens são gerados pelo importador a partir de dados públicos, principalmente do
 INEP (veja [backend/tools/enem-import/README.md](backend/tools/enem-import/README.md)).
-O código C# só cria a conta de demonstração e o histórico dela (`DemoSeed`), que não fazem parte do banco de questões.
+O código C# só cria a conta de demonstração e o histórico dela (`DemoSeeder`), que não fazem parte do banco de questões.
 
 Comandos úteis, a partir de `backend/`:
 
 ```bash
 dotnet tool restore                                   # instala o dotnet-ef na versão fixada no repositório
-dotnet ef database update --project StudyENEM.API     # aplica as migrations sem subir a API
-dotnet ef migrations add <Nome> --project StudyENEM.API --output-dir Data/Migrations   # após alterar o modelo
+EF="--project src/Estudenem.Infrastructure --startup-project src/Estudenem.Api"
+dotnet ef database update $EF                                                  # aplica as migrations sem subir a API
+dotnet ef migrations add <Nome> $EF --output-dir Persistence/Migrations        # após alterar o modelo
+dotnet ef migrations has-pending-model-changes $EF                             # confere se o modelo bate com as migrations
 ```
 
 ## Desenvolvimento local
@@ -165,7 +167,7 @@ dotnet ef migrations add <Nome> --project StudyENEM.API --output-dir Data/Migrat
 ### Backend
 
 ```bash
-cd backend/StudyENEM.API
+cd backend/src/Estudenem.Api
 dotnet run            # requer PostgreSQL em localhost:5432 (usuário/senha/banco: studyenem); aplica as migrations na subida
 ```
 
@@ -176,8 +178,7 @@ CORS para o `ng serve` em `http://localhost:4200`.
 ### Testes
 
 ```bash
-cd backend
-dotnet test           # inclui a validação da TRI contra 48 notas oficiais do ENEM 2022
+dotnet test Estudenem.sln   # na raiz; inclui a validação da TRI contra 48 notas oficiais do ENEM 2022
 ```
 
 ### Frontend
@@ -194,7 +195,7 @@ npm start
 
 ```bash
 cd backend
-python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em Data/Migrations/Sql/
+python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em src/Estudenem.Infrastructure/Persistence/Migrations/Sql/
 ```
 
 > Uma migration já aplicada não roda de novo. Depois de regenerar o script, recrie o banco (`docker compose down -v`).
@@ -203,25 +204,42 @@ python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em D
 
 Branches, padrão de commits, pull requests e testes estão em [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Arquitetura
+
+O backend segue a **Clean Architecture**, com as dependências apontando sempre para dentro:
+
+| Projeto | Responsabilidade | Depende de |
+|---|---|---|
+| `Estudenem.Domain` | Entidades e regras puras: TRI (`TriScorer`), indicadores (`PerformanceCalculator`), seleção de questões, prioridade e cronograma do plano (`StudyPlanner`), recomendação de materiais, regras de aceite (LGPD) | — |
+| `Estudenem.Application` | Casos de uso (`AuthService`, `ExamService`, `DashboardService`, `StudyPlanService`, `AccountService`, ...), DTOs, portas (`IApplicationDbContext`, `IPasswordHasher`, `IAccessTokenIssuer`, `IGoogleIdentityVerifier`) e exceções tipadas | Domain |
+| `Estudenem.Infrastructure` | EF Core + PostgreSQL (um `IEntityTypeConfiguration` por entidade, migrations), PBKDF2, emissão de JWT, validação do Google, carga de demonstração | Application |
+| `Estudenem.Api` | Controllers finos, composição (DI), autenticação, *rate limiting* no login/cadastro, erros no formato **ProblemDetails** (RFC 9457), health check | Infrastructure |
+
+Pacotes e versões ficam centralizados em `Directory.Packages.props`; analisadores e regras de compilação em
+`Directory.Build.props` (avisos de nulidade são tratados como erro). Erros da API seguem o ProblemDetails: `detail`
+traz a mensagem para o usuário e `code`, quando existe, identifica casos tratados pela tela (ex.: `consent_required`).
+
+O frontend separa **core** (modelos dos contratos, um serviço de API por recurso, sessão, interceptor, utilitários) de
+**shared** (componentes de interface: logo, ícones, cabeçalho, rodapé, gráfico) e **features** (uma pasta por tela,
+carregada sob demanda). O visual usa um sistema único de tokens em `src/styles.css`.
+
 ## Estrutura
 
 ```
 StudyENEM/
+├── Estudenem.sln
 ├── backend/
-│   ├── StudyENEM.API/
-│   │   ├── Controllers/        # Auth, Account, Questions, Attempts, Dashboard, StudyPlan
-│   │   ├── Data/               # AppDbContext (mapeamento para o DER), DatabaseInitializer, DemoSeed
-│   │   │   └── Migrations/     # CriacaoInicial, CargaEnem2022, LoginComGoogle, RecursosDeEstudo e ConsentimentoLgpd (+ Sql/)
-│   │   ├── DTOs/
-│   │   ├── Infrastructure/     # filtro de exceções, claims do JWT
-│   │   ├── Models/             # entidades
-│   │   ├── Services/           # TriScorer, PerformanceCalculator, ExamService, DashboardService, StudyPlanService, ...
-│   │   └── wwwroot/midia/      # imagens das questões
-│   ├── StudyENEM.Tests/        # xUnit: validação da TRI, seleção de questões e plano de estudos
-│   └── tools/enem-import/      # importador dos dados do ENEM (Python) que gera o SQL da carga
+│   ├── src/
+│   │   ├── Estudenem.Domain/          # Entities/, Analytics/, Exams/, StudyPlans/, Legal/, Common/
+│   │   ├── Estudenem.Application/     # Auth/, Account/, Questions/, Exams/, Dashboard/, StudyPlans/, Common/
+│   │   ├── Estudenem.Infrastructure/  # Persistence/ (AppDbContext, Configurations/, Migrations/ + Sql/, Seed/), Security/
+│   │   └── Estudenem.Api/             # Controllers/, Http/ (pipeline, ProblemDetails, rate limit), wwwroot/midia/
+│   ├── tests/Estudenem.Tests/         # xUnit: validação da TRI, seleção de questões, plano de estudos, LGPD
+│   └── tools/enem-import/             # importador dos dados do ENEM (Python) que gera o SQL da carga
 ├── frontend/
 │   └── src/app/
-│       ├── core/               # ApiService, sessão JWT, interceptor, login com Google, gráficos, formatação, legal.ts
-│       ├── shared/             # chart, sidebar, pipe de Markdown, aviso de cookies, campos de aceite
-│       └── features/           # login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
+│       ├── core/      # models/, api/, auth/ (sessão JWT, guard, interceptor, Google), http/, charts/, utils/, legal/
+│       ├── shared/    # ui/ (logo, ícones), layout/ (cabeçalho, rodapé), chart, Markdown, aviso de cookies, aceite
+│       └── features/  # login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
 └── docker-compose.yml
+```

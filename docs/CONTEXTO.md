@@ -1,6 +1,6 @@
-# Contexto do projeto StudyENEM
+# Contexto do projeto estudenem
 
-Leitura de entrada para quem chega ao projeto: o que é o StudyENEM, de onde ele veio, o que a pesquisa
+Leitura de entrada para quem chega ao projeto: o que é o estudenem (chamado StudyENEM na monografia), de onde ele veio, o que a pesquisa
 mostrou e o que ainda está em aberto. A primeira parte descreve o projeto e o código; a segunda resume a
 monografia que o fundamenta.
 
@@ -12,7 +12,7 @@ Para rodar o sistema, veja o [README](../README.md). Para contribuir, o [CONTRIB
 
 ### Em uma frase
 
-O StudyENEM é uma plataforma web gratuita em que o estudante faz simulados com questões do ENEM, vê o
+O estudenem é uma plataforma web gratuita em que o estudante faz simulados com questões do ENEM, vê o
 próprio desempenho em painéis e recebe um plano de estudos que prioriza os conteúdos em que mais erra.
 
 ### Identificação
@@ -63,7 +63,7 @@ Este é o ponto de escopo mais importante do projeto, e a monografia insiste nel
 - **Não é adaptativo.** As questões de um simulado não mudam conforme as respostas, e o plano não se
   reajusta conforme o estudante o cumpre.
 - **Não há evidência de melhora da aprendizagem.** As avaliações mediram percepção numa única sessão. Não
-  escreva no app nem na documentação que o StudyENEM "melhora a nota".
+  escreva no app nem na documentação que o estudenem "melhora a nota".
 
 No ciclo de Learning Analytics de Elias (2011), a plataforma cobre **seleção, captura, agregação e relato,
 e uso** dos dados. **Predição e refinamento** não foram implementados.
@@ -107,7 +107,7 @@ Detalhes e validação em [backend/tools/enem-import/README.md](../backend/tools
 - Classificação em **15 disciplinas e 58 conteúdos**: 79 questões pela própria habilidade do INEP, 69 por
   palavras-chave da Matriz de Referência e 37 corrigidas em revisão manual (Humanas, Natureza e Matemática).
 - Gerado pelo importador em Python (`backend/tools/enem-import/`) como script SQL e carregado por
-  migration. As imagens ficam em `backend/StudyENEM.API/wwwroot/midia/`.
+  migration. As imagens ficam em `backend/src/Estudenem.Api/wwwroot/midia/`.
 
 ### Arquitetura
 
@@ -118,11 +118,13 @@ Navegador ──► Nginx (SPA Angular + proxy reverso) ──► API ASP.NET Co
 
 - **Frontend** ([repositório](https://github.com/joao-paulo-yudi/StudyENEM-frontend), submódulo `frontend/`):
   Angular 17 com componentes standalone e signals, rotas carregadas sob demanda e protegidas por guarda de
-  autenticação, gráficos com Chart.js.
+  autenticação, um serviço de API por recurso, gráficos com Chart.js e navegação no topo da tela.
 - **Backend** ([repositório](https://github.com/joao-paulo-yudi/StudyENEM-backend), submódulo `backend/`):
-  API REST em C# organizada em controladores (autenticação, conta, questões, simulados, dashboard, plano de
-  estudos) e serviços com as regras de negócio (`TriScorer`, `PerformanceCalculator`, `QuestionSelector`,
-  `StudyPlanService`, `StudyResourceRecommender`). Testes xUnit em `StudyENEM.Tests`.
+  API REST em C# em quatro camadas (Clean Architecture): **Domain** com as entidades e as regras puras
+  (`TriScorer`, `PerformanceCalculator`, `QuestionSelector`, `StudyPlanner`, `StudyResourceRecommender`),
+  **Application** com os casos de uso e os DTOs, **Infrastructure** com EF Core, segurança e carga de
+  demonstração, e **Api** com controladores finos, erros em ProblemDetails e limite de tentativas no login.
+  Testes xUnit em `tests/Estudenem.Tests`.
 - **Banco:** 12 entidades em três grupos: atividade do estudante (`usuario`, `simulado`, `resposta`,
   `resultado`), banco de questões (`area`, `disciplina`, `conteudo`, `habilidade`, `questao`,
   `alternativa`) e apoio às análises (`escala_tri`, `recurso`). Nomes de tabelas e colunas em português.
