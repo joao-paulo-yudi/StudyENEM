@@ -3,6 +3,9 @@
 Plataforma de apoio ao planejamento de estudos para o ENEM baseada em Learning Analytics
 (TCC — Bacharelado em Ciência da Computação, IFSP Campus Salto).
 
+Chegando agora? Comece por [docs/CONTEXTO.md](docs/CONTEXTO.md): o contexto do projeto, as limitações conhecidas e
+um resumo da monografia.
+
 ## Stack
 
 - **Backend**: C# / ASP.NET Core 8 (API REST) + Entity Framework Core 8 (migrations) + **PostgreSQL 16**, autenticação por **JWT**
