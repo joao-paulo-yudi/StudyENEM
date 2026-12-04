@@ -1,6 +1,6 @@
 # Conformidade: privacidade (LGPD), acessibilidade e transparência
 
-Este documento registra como o StudyENEM atende a cada item da revisão de conformidade e o que ainda depende da
+Este documento registra como o estudenem atende a cada item da revisão de conformidade e o que ainda depende da
 equipe. Os recursos ficam em áreas discretas do app: links pequenos no rodapé da barra lateral e da tela de login, o
 ícone de engrenagem no cartão do usuário (tela **Conta e privacidade**) e um aviso de cookies compacto no canto da tela.
 

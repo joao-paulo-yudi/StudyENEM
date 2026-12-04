@@ -1,6 +1,6 @@
 # Guia de contribuição
 
-Como trabalhar no StudyENEM: branches, commits, pull requests e testes. Vale para os três repositórios:
+Como trabalhar no estudenem: branches, commits, pull requests e testes. Vale para os três repositórios:
 
 | Repositório | Conteúdo |
 |---|---|
@@ -112,7 +112,7 @@ Por que a mudança é necessária (requisito, achado da avaliação, issue).
 1. …
 
 ## Checklist
-- [ ] `dotnet test StudyENEM.sln` passa (se mexeu no backend)
+- [ ] `dotnet test Estudenem.sln` passa (se mexeu no backend)
 - [ ] `npm run build` passa sem avisos (se mexeu no frontend)
 - [ ] Migration nova testada num banco vazio (`docker compose down -v && docker compose up -d --build`)
 - [ ] Testado no navegador, inclusive no celular e só com o teclado (se mexeu na interface)
@@ -130,20 +130,20 @@ Por que a mudança é necessária (requisito, achado da avaliação, issue).
 
 ```bash
 # backend (na raiz do repositório principal)
-dotnet test StudyENEM.sln
+dotnet test Estudenem.sln
 
 # frontend
 cd frontend && npm run build
 ```
 
-> Se a máquina só tiver runtimes do .NET mais novos que o 8, rode com `DOTNET_ROLL_FORWARD=Major dotnet test StudyENEM.sln`.
+> Se a máquina só tiver runtimes do .NET mais novos que o 8, rode com `DOTNET_ROLL_FORWARD=Major dotnet test Estudenem.sln`.
 
 ### Backend
 
-- Testes em `backend/StudyENEM.Tests` (xUnit), um arquivo por serviço: `<Servico>Tests.cs`.
+- Testes em `backend/tests/Estudenem.Tests` (xUnit), um arquivo por serviço: `<Servico>Tests.cs`.
 - Regra de negócio nova (cálculos da TRI, índices, plano de estudos, validação de aceite) precisa de teste.
 - Nome do teste: `Metodo_Situacao_ResultadoEsperado`, por exemplo `Validate_AdolescenteSemResponsavel_RetornaErro`.
-- Mudou o modelo? Gere a migration (`dotnet ef migrations add <Nome> --project StudyENEM.API --output-dir Data/Migrations`,
+- Mudou o modelo? Gere a migration (`dotnet ef migrations add <Nome> --project src/Estudenem.Infrastructure --startup-project src/Estudenem.Api --output-dir Persistence/Migrations`,
   dentro de `backend/`) e confira se ela sobe num banco vazio.
 
 ### Frontend
