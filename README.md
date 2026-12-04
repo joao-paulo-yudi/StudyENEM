@@ -193,6 +193,10 @@ python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em D
 
 > Uma migration já aplicada não roda de novo. Depois de regenerar o script, recrie o banco (`docker compose down -v`).
 
+## Contribuindo
+
+Branches, padrão de commits, pull requests e testes estão em [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Estrutura
 
 ```
