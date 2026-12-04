@@ -22,6 +22,8 @@ Plataforma de apoio ao planejamento de estudos para o ENEM baseada em Learning A
 | RF08 | Histórico completo; cada simulado abre o resultado detalhado |
 | RF10 | Cronômetro com tempo limite (3 min por questão), alerta no fim e envio automático |
 | RNF03 | Endpoints protegidos por JWT; cada estudante só acessa os próprios dados |
+| LGPD | Política de Privacidade, Termos de Uso, Política de Cookies e página Sobre (`/legal/...`); aceite com faixa etária e autorização do responsável para 13–17 anos; aviso de cookies; tela **Conta e privacidade** (`/conta`) com cópia dos dados em JSON e exclusão da conta (veja [docs/CONFORMIDADE.md](docs/CONFORMIDADE.md)) |
+| Acessibilidade | Atalho "Pular para o conteúdo", foco visível, contraste AA, diálogos com teclado, gráficos com descrição textual |
 
 **Métricas de desempenho** (Seção 3.1.2 do relatório):
 
@@ -139,6 +141,7 @@ aplicadas automaticamente quando a API sobe:
 | `CargaEnem2022` | Executa `Sql/enem_2022.sql`: 4 áreas, 120 habilidades, 15 disciplinas, 58 conteúdos, escalas da TRI, 185 questões e 925 alternativas |
 | `LoginComGoogle` | Colunas do login social em `usuario` |
 | `RecursosDeEstudo` | Tabela `recurso` e a curadoria de fontes de estudo (`Sql/recursos_estudo.sql`) |
+| `ConsentimentoLgpd` | Colunas do aceite em `usuario`: versão e data dos termos, faixa etária e autorização do responsável |
 
 As questões ficam no banco, carregadas por esse script. As **imagens são arquivos** em
 `backend/StudyENEM.API/wwwroot/midia/`, servidos pelo backend em `/midia`, que é o caminho usado no Markdown das
@@ -203,9 +206,9 @@ Branches, padrão de commits, pull requests e testes estão em [CONTRIBUTING.md]
 StudyENEM/
 ├── backend/
 │   ├── StudyENEM.API/
-│   │   ├── Controllers/        # Auth, Questions, Attempts, Dashboard, StudyPlan
+│   │   ├── Controllers/        # Auth, Account, Questions, Attempts, Dashboard, StudyPlan
 │   │   ├── Data/               # AppDbContext (mapeamento para o DER), DatabaseInitializer, DemoSeed
-│   │   │   └── Migrations/     # CriacaoInicial, CargaEnem2022, LoginComGoogle e RecursosDeEstudo (+ Sql/)
+│   │   │   └── Migrations/     # CriacaoInicial, CargaEnem2022, LoginComGoogle, RecursosDeEstudo e ConsentimentoLgpd (+ Sql/)
 │   │   ├── DTOs/
 │   │   ├── Infrastructure/     # filtro de exceções, claims do JWT
 │   │   ├── Models/             # entidades
@@ -215,7 +218,7 @@ StudyENEM/
 │   └── tools/enem-import/      # importador dos dados do ENEM (Python) que gera o SQL da carga
 ├── frontend/
 │   └── src/app/
-│       ├── core/               # ApiService, sessão JWT, interceptor, login com Google, gráficos, formatação
-│       ├── shared/             # chart, sidebar, pipe de Markdown
-│       └── features/           # login, home, simulado, resultado, desempenho, plano, questoes
+│       ├── core/               # ApiService, sessão JWT, interceptor, login com Google, gráficos, formatação, legal.ts
+│       ├── shared/             # chart, sidebar, pipe de Markdown, aviso de cookies, campos de aceite
+│       └── features/           # login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
 └── docker-compose.yml
