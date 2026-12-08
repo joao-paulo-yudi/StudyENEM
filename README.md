@@ -1,4 +1,4 @@
-# estudenem
+# EstudEnem
 
 Plataforma de apoio ao planejamento de estudos para o ENEM baseada em Learning Analytics
 (TCC — Bacharelado em Ciência da Computação, IFSP Campus Salto).
