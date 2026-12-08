@@ -1,6 +1,6 @@
-# Contexto do projeto estudenem
+# Contexto do projeto EstudEnem
 
-Leitura de entrada para quem chega ao projeto: o que é o estudenem (chamado StudyENEM na monografia), de onde ele veio, o que a pesquisa
+Leitura de entrada para quem chega ao projeto: o que é o EstudEnem (chamado StudyENEM na monografia), de onde ele veio, o que a pesquisa
 mostrou e o que ainda está em aberto. A primeira parte descreve o projeto e o código; a segunda resume a
 monografia que o fundamenta.
 
@@ -12,7 +12,7 @@ Para rodar o sistema, veja o [README](../README.md). Para contribuir, o [CONTRIB
 
 ### Em uma frase
 
-O estudenem é uma plataforma web gratuita em que o estudante faz simulados com questões do ENEM, vê o
+O EstudEnem é uma plataforma web gratuita em que o estudante faz simulados com questões do ENEM, vê o
 próprio desempenho em painéis e recebe um plano de estudos que prioriza os conteúdos em que mais erra.
 
 ### Identificação
@@ -63,7 +63,7 @@ Este é o ponto de escopo mais importante do projeto, e a monografia insiste nel
 - **Não é adaptativo.** As questões de um simulado não mudam conforme as respostas, e o plano não se
   reajusta conforme o estudante o cumpre.
 - **Não há evidência de melhora da aprendizagem.** As avaliações mediram percepção numa única sessão. Não
-  escreva no app nem na documentação que o estudenem "melhora a nota".
+  escreva no app nem na documentação que o EstudEnem "melhora a nota".
 
 No ciclo de Learning Analytics de Elias (2011), a plataforma cobre **seleção, captura, agregação e relato,
 e uso** dos dados. **Predição e refinamento** não foram implementados.
