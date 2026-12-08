@@ -1,6 +1,6 @@
 # Guia de contribuição
 
-Como trabalhar no estudenem: branches, commits, pull requests e testes. Vale para os três repositórios:
+Como trabalhar no EstudEnem: branches, commits, pull requests e testes. Vale para os três repositórios:
 
 | Repositório | Conteúdo |
 |---|---|
