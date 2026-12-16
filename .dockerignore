@@ -1,0 +1,16 @@
+# Contexto do Dockerfile da raiz (imagem única de produção): só o código-fonte entra.
+**/.git
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/.angular/
+**/.vs/
+**/.idea/
+.env
+.env.*
+docs/
+backend/tests/
+backend/tools/
+backend/StudyENEM.API/
+backend/StudyENEM.Tests/
