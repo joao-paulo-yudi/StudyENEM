@@ -10,7 +10,8 @@ um resumo da monografia.
 
 - **Backend**: C# / ASP.NET Core 8 (API REST) + Entity Framework Core 8 (migrations) + **PostgreSQL 16**, autenticação por **JWT**
 - **Frontend**: Angular 17 (standalone components) + Chart.js
-- **Infra**: Docker + Docker Compose (nginx servindo o SPA e encaminhando `/api` e `/midia` ao backend)
+- **Infra**: Docker + Docker Compose (nginx servindo o SPA e encaminhando `/api` e `/midia` ao backend) no
+  desenvolvimento; na nuvem, uma imagem única (API + SPA) no Azure Container Apps com PostgreSQL no Neon
 
 ## Funcionalidades
 
@@ -133,6 +134,20 @@ Compose com nginx como entrada única (acesso aberto, com portão de convite opc
 contas demo01..demoNN, todas com o mesmo histórico.
 Ele é operado por `scripts/avaliacao.sh`. O passo a passo está em [docs/AVALIACAO_REMOTA.md](docs/AVALIACAO_REMOTA.md).
 
+## Publicação na nuvem
+
+O `Dockerfile` da raiz gera uma **imagem única**: a API serve também o build do Angular, sem nginx e sem CORS. Ela
+roda no **Azure Container Apps** (São Paulo, de 0 a N réplicas conforme o acesso, HTTPS e domínio próprio grátis),
+com o banco no **Neon** (PostgreSQL gerenciado, plano grátis). A cada merge em `main`, o GitHub Actions
+(`.github/workflows/deploy.yml`) testa, publica a imagem no GitHub Container Registry e atualiza o app.
+
+Os anúncios do **Google AdSense** pagam a hospedagem. Eles ficam desligados até `Ads__PublisherId` ser
+configurado, só carregam com o consentimento do usuário e são sempre não personalizados. Para o AdSense e os
+buscadores há páginas públicas, sem login: a inicial (`/`), as questões do ENEM (`/enem/2022`) e uma página por
+questão. O servidor entrega o texto delas já no HTML e publica `robots.txt` e `sitemap.xml`.
+
+Passo a passo (domínio, banco, Azure, publicação automática, AdSense e como escalar): [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Banco de dados
 
 O esquema e o banco de questões são criados por **migrations do EF Core** (`backend/src/Estudenem.Infrastructure/Persistence/Migrations/`),
@@ -236,10 +251,13 @@ StudyENEM/
 │   │   └── Estudenem.Api/             # Controllers/, Http/ (pipeline, ProblemDetails, rate limit), wwwroot/midia/
 │   ├── tests/Estudenem.Tests/         # xUnit: validação da TRI, seleção de questões, plano de estudos, LGPD
 │   └── tools/enem-import/             # importador dos dados do ENEM (Python) que gera o SQL da carga
+├── Dockerfile                         # imagem única de produção (API + Angular), veja docs/DEPLOY.md
+├── deploy/azure/provisionar.sh        # cria a infraestrutura no Azure Container Apps (Cloud Shell)
+├── .github/workflows/deploy.yml       # testes, imagem no GHCR e publicação a cada merge em main
 ├── frontend/
 │   └── src/app/
 │       ├── core/      # models/, api/, auth/ (sessão JWT, guard, interceptor, Google), http/, charts/, utils/, legal/
-│       ├── shared/    # ui/ (logo, ícones), layout/ (cabeçalho, rodapé), chart, Markdown, aviso de cookies, aceite
-│       └── features/  # login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
+│       ├── shared/    # ui/ (logo, ícones), layout/ (cabeçalho, rodapé), chart, Markdown, aviso de cookies, aceite, anúncios
+│       └── features/  # inicio e enem (públicas), login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
 └── docker-compose.yml
 ```
