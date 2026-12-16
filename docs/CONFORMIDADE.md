@@ -54,12 +54,35 @@ mudar os documentos de forma relevante, suba as duas: quem aceitou a versão ant
 | 14 | Consentimento para dados de menores | Feito | Faixas "18 anos ou mais", "Entre 13 e 17 anos" (exige declarar a autorização do responsável, LGPD art. 14 § 1º) e "Menos de 13 anos" (bloqueia o cadastro sem enviar nada). A política explica o tratamento de dados de adolescentes |
 | 15 | Pedido de exclusão de dados | Feito | `/conta` → "Excluir minha conta": apaga na hora o usuário, os simulados, as respostas e os resultados (cascata no banco). "Baixar meus dados" atende acesso e portabilidade |
 
+## Páginas públicas e anúncios (Google AdSense)
+
+**Páginas públicas.** A página inicial (`/`), a lista de questões (`/enem/2022`) e cada questão
+(`/enem/2022/questao/42`) abrem sem login e só mostram dados públicos do INEP. Elas não coletam nada além dos dados
+técnicos do servidor, que a Política de Privacidade agora cita também para visitantes sem conta. A API delas fica em
+`GET /api/public/questions/...`, sem JWT.
+
+**Anúncios.** Na publicação em nuvem ([DEPLOY.md](DEPLOY.md)) os anúncios são ligados por configuração
+(`Ads__PublisherId`), e a receita é usada para manter o serviço. Desligados, que é o padrão, nada muda. Ligados:
+
+- o aviso de cookies ganha a categoria **Anúncios**, desligada por padrão. Quem já tinha escolhido é perguntado de
+  novo, e sem a permissão o script do AdSense não é carregado (`CookieConsentService.adsAllowed`, `AdSenseService`);
+- os anúncios são **sempre não personalizados** (`requestNonPersonalizedAds = 1`), porque o público inclui
+  adolescentes (art. 14). Nenhum dado de cadastro ou de estudo é enviado ao Google;
+- os blocos ficam no fim das telas públicas e das telas Início, Resultado, Desempenho e Plano, com o rótulo
+  "Publicidade", e nunca durante o simulado (`shared/ads/ad-slot.component.ts`);
+- a Política de Privacidade (dados, finalidade com base no consentimento, compartilhamento com o Google e
+  transferência internacional), a Política de Cookies, os Termos e a página Sobre passam a descrever os anúncios
+  e o uso da receita (`@if (ads())` em `features/legal/`).
+
+Por causa dessa mudança, a versão dos termos subiu para `2026-12-16`.
+
 ## Pendências da equipe
 
 1. **E-mail de contato** em `LEGAL.contactEmail` (veja o aviso no início).
 2. **Descrições das 99 imagens** sem texto alternativo (item 10).
 3. **Retenção dos logs do servidor.** A política promete no máximo 6 meses. Hoje o nginx escreve na saída do contêiner;
-   configure a rotação dos logs do Docker (`max-size`/`max-file`) ou ajuste o texto se o prazo for outro.
+   configure a rotação dos logs do Docker (`max-size`/`max-file`) ou ajuste o texto se o prazo for outro. Na nuvem o
+   ambiente é criado sem Log Analytics (`--logs-destination none`): só há o log ao vivo, sem retenção.
 4. **Prazo de resposta.** A política promete resposta em até 15 dias (o prazo do art. 19, II da LGPD); combine quem
    responde.
 5. **Revisão jurídica.** Os textos foram escritos para um protótipo acadêmico e não substituem a revisão de um
