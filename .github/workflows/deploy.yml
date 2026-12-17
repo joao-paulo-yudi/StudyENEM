@@ -1,0 +1,96 @@
+# Publicação na nuvem: a cada push em main (ou manualmente), testa, gera a imagem única
+# (Dockerfile da raiz) no GitHub Container Registry e atualiza o Azure Container Apps.
+# Passo a passo da configuração em docs/DEPLOY.md.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Um deploy por vez; um push novo não cancela o que já está no ar pela metade.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test Estudenem.sln
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build:prod
+        working-directory: frontend
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - id: name
+        # O registro exige o nome em minúsculas.
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/estudenem" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    # Só depois que a infraestrutura existe (variáveis do repositório, veja docs/DEPLOY.md).
+    if: vars.AZURE_CONTAINER_APP != ''
+    runs-on: ubuntu-latest
+    environment: producao
+    permissions:
+      id-token: write # login na Azure por OIDC, sem senha guardada no GitHub
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Atualiza o Container App
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp update \
+            --name "${{ vars.AZURE_CONTAINER_APP }}" \
+            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
+            --image "${{ needs.image.outputs.image }}:${{ github.sha }}" \
+            --output none
+      - name: Confere a saúde da nova versão
+        if: vars.SITE_URL != ''
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "${{ vars.SITE_URL }}/health"; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "O site não respondeu Healthy em 5 minutos." >&2
+          exit 1
