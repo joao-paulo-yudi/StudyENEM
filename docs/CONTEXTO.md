@@ -86,10 +86,14 @@ Questões em branco contam como erro, como no ENEM.
 - Modelo logístico unidimensional de **três parâmetros** (discriminação, dificuldade, acerto casual), com
   os parâmetros oficiais dos itens divulgados pelo INEP nos microdados.
 - Proficiência estimada por **EAP** (média a posteriori), com priori normal padrão e 40 pontos de quadratura.
-- Conversão para a escala do ENEM por uma transformação linear por área, estimada por regressão com as
-  notas oficiais de 3.000 participantes por área da edição de 2022. **Erro quadrático médio de 0,03 ponto**
-  em relação à nota oficial, equivalente ao arredondamento do INEP.
-- Um teste automatizado confere a nota de 48 participantes reais (12 por área), com tolerância de 0,2 ponto.
+- Conversão para a escala do ENEM por uma transformação linear por área e edição, estimada por regressão
+  com as notas oficiais de 3.000 participantes por área. **Erro quadrático médio de 0,03 ponto** em relação
+  à nota oficial, equivalente ao arredondamento do INEP.
+- **Controle de qualidade:** em seis áreas (2017 CH, CN e MT; 2018 CN; 2019 MT; 2020 LC) os parâmetros
+  publicados pelo INEP não reproduzem a nota oficial (erro de 14 a 60 pontos), embora o gabarito confira.
+  Essas áreas ficam sem nota TRI naquela edição; as questões continuam valendo para acertos e para o índice.
+- Um teste automatizado confere a nota de 264 participantes reais (12 por área com escala em cada edição),
+  com tolerância de 0,2 ponto.
 - Itens que o INEP excluiu da nota continuam respondíveis, mas não entram no cálculo.
 - **Cuidado de leitura:** em simulados curtos a estimativa puxa para perto de 500 pontos (efeito da
   priori) e o erro-padrão cresce. A nota de um simulado parcial é uma estimativa da proficiência na área,
@@ -99,13 +103,19 @@ Detalhes e validação em [backend/tools/enem-import/README.md](../backend/tools
 
 ### O banco de questões
 
-- Prova do **ENEM 2022**, a edição mais recente com todas as questões disponíveis em fontes públicas:
-  **185 questões** (as 180 da prova e as 5 da segunda língua estrangeira).
+- Provas do **ENEM de 2017 a 2023**, as edições no formato atual com texto em fontes públicas:
+  **1.270 questões**, as 180 de cada prova e, em 2022 e 2023, as 5 da segunda língua estrangeira. De 2017
+  a 2021 não há as questões de inglês (nenhuma fonte pública tem o texto delas). 2024 ficou de fora: a única
+  fonte textual é a versão para ledor, com a matemática escrita por extenso.
 - Enunciados, alternativas e imagens da API pública enem.dev, completados pelo conjunto de dados da
-  Maritaca AI para as questões de inglês. Gabarito, habilidade e parâmetros da TRI vêm dos microdados do
-  INEP. As alternativas foram conferidas com os cadernos oficiais.
-- Classificação em **15 disciplinas e 58 conteúdos**: 79 questões pela própria habilidade do INEP, 69 por
-  palavras-chave da Matriz de Referência e 37 corrigidas em revisão manual (Humanas, Natureza e Matemática).
+  Maritaca AI (inglês de 2022 e 2023) e por questões transcritas dos cadernos oficiais. Gabarito, habilidade
+  e parâmetros da TRI vêm dos microdados do INEP. As alternativas de 2022 e 2023 foram conferidas com os
+  cadernos oficiais.
+- Classificação em **15 disciplinas** e conteúdos da Matriz de Referência, pela própria habilidade do INEP
+  ou por palavras-chave; em 2022, 37 classificações de Humanas, Natureza e Matemática foram corrigidas em
+  revisão manual. As outras edições ainda não passaram por essa revisão.
+- No simulado, o estudante sorteia questões entre todas as edições ou escolhe uma edição; com 180 questões,
+  faz a prova inteira na ordem do caderno.
 - Gerado pelo importador em Python (`backend/tools/enem-import/`) como script SQL e carregado por
   migration. As imagens ficam em `backend/src/Estudenem.Api/wwwroot/midia/`.
 
@@ -176,10 +186,11 @@ esse público nunca avaliou a plataforma.
 2. **O índice não explica o erro.** Ele é calculado por conteúdo. A habilidade da Matriz de Referência já
    está no banco e permitiria indicadores por habilidade; registrar o tipo de suporte da questão (texto,
    gráfico, tabela, esquema, imagem) permitiria separar lacuna conceitual de dificuldade de leitura.
-3. **Banco pequeno:** só a edição de 2022, o que limita a precisão do índice e da TRI em simulados curtos.
+3. **Banco incompleto:** sete edições (2017 a 2023), sem o inglês de 2017 a 2021 e sem nota TRI em seis
+   áreas; a classificação por conteúdo só foi revista à mão em 2022.
 4. **Celular fora das avaliações**, embora a persona use o celular como dispositivo principal.
 5. **Público avaliado ≠ público-alvo:** ninguém nas avaliações estava se preparando para o ENEM.
-6. **99 imagens** de questões ainda sem descrição em texto (acessibilidade).
+6. **571 imagens** de questões (99 delas de 2022) ainda sem descrição em texto (acessibilidade).
 
 ---
 
