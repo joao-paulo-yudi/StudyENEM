@@ -54,9 +54,6 @@ sobe e o Neon acorda). Comece assim e passe para 1 quando houver usuários de ve
 
 ## Passo a passo
 
-> Para fazer estes passos com o Claude in Chrome, use o prompt de
-> [PROMPT_CLAUDE_CHROME.md](PROMPT_CLAUDE_CHROME.md).
-
 ### 1. Domínio
 
 Registre o domínio em [registro.br](https://registro.br) (ex.: `estudenem.com.br`). Por enquanto não mexa no DNS; os
@@ -84,12 +81,23 @@ Não é preciso criar tabelas: na primeira subida a API aplica as migrations e c
 2. O workflow **deploy** (`.github/workflows/deploy.yml`) roda os testes e publica
    `ghcr.io/joao-paulo-yudi/estudenem`. Ele também pode ser disparado à mão em **Actions → deploy → Run workflow**.
    O job `deploy` fica pulado até o passo 5.
-3. Em github.com → seu perfil → **Packages → estudenem → Package settings → Change visibility → Public**. Assim a
-   Azure baixa a imagem sem senha. A imagem não tem segredos: senhas e chaves só entram como variáveis no passo 4.
+3. O pacote precisa ser **Public**, para a Azure baixar a imagem sem senha. Como o repositório é público, o pacote
+   já nasce Public: só confira em github.com → seu perfil → **Packages → estudenem**. Se estiver Private, mude em
+   **Package settings → Change visibility → Public**. A imagem não tem segredos: senhas e chaves só entram como
+   variáveis no passo 4.
 
 ### 4. Azure Container Apps
 
-1. Ative o [Azure for Students](https://azure.microsoft.com/free/students) com o e-mail do IFSP.
+1. Crie a assinatura da Azure:
+   - **Estudante:** ative o [Azure for Students](https://azure.microsoft.com/free/students) com o e-mail do IFSP.
+   - **Quem não é estudante:** crie a [conta gratuita da Azure](https://azure.microsoft.com/free). Ela pede um
+     cartão de crédito para verificar a identidade e dá um crédito para gastar nos primeiros 30 dias. O crédito
+     expira: antes disso, passe a assinatura para **pagamento por uso** (*Pay-As-You-Go*) no portal, em
+     **Assinaturas → Atualizar**. Senão a assinatura é desativada e o site sai do ar. No pagamento por uso, com
+     `MIN_REPLICAS=0`, o tráfego pequeno continua dentro da cota grátis mensal do Container Apps.
+
+   > Entrar no portal com uma conta pessoal que ainda não tem assinatura dá um erro de locatário (*tenant*) com o
+   > nome **"Microsoft Services"**. Não é problema da conta: o erro some quando a assinatura existe.
 2. No [portal da Azure](https://portal.azure.com), abra o **Cloud Shell** (ícone `>_` no topo) em modo **Bash**.
 3. Baixe e rode o script de provisionamento:
 
@@ -130,8 +138,11 @@ No DNS do domínio (Registro.br ou Cloudflare), crie os registros com os valores
 |---|---|---|
 | CNAME | `www` | endereço do app (`estudenem.<...>.azurecontainerapps.io`) |
 | TXT | `asuid.www` | código de verificação |
-| A | `@` (o domínio sem `www`) | IP do ambiente |
+| A | vazio (o domínio sem `www`) | IP do ambiente |
 | TXT | `asuid` | código de verificação |
+
+No Registro.br, o registro A do domínio sem `www` fica com o **nome vazio**, porque o `@` não é aceito. Em outros
+painéis de DNS, como o da Cloudflare, esse mesmo registro usa o nome `@`.
 
 Depois que o DNS propagar (minutos a algumas horas), no Cloud Shell:
 
@@ -161,7 +172,9 @@ No [Google Cloud Console](https://console.cloud.google.com/apis/credentials), no
 A receita dos anúncios paga a hospedagem, o banco e o domínio. Os anúncios ficam **desligados** até
 `Ads__PublisherId` ser configurado, e o ambiente acadêmico continua sem eles.
 
-1. Crie a conta em [adsense.google.com](https://adsense.google.com) com o domínio (`https://www.estudenem.com.br`).
+1. Crie a conta em [adsense.google.com](https://adsense.google.com) e adicione o site pelo **domínio raiz**
+   (`estudenem.com.br`). O AdSense não aceita `www.estudenem.com.br` em **Adicionar site**, e o domínio raiz já
+   cobre o `www` e os outros subdomínios.
 2. Configure o ID de editor (**Conta → Informações da conta**, formato `ca-pub-0000000000000000`):
 
    ```bash
@@ -171,8 +184,11 @@ A receita dos anúncios paga a hospedagem, o banco e o domínio. Os anúncios fi
 
    Com isso o site passa a ter:
 
-   - `https://www.estudenem.com.br/ads.txt`, que autoriza o Google a vender os espaços;
+   - `/ads.txt`, que autoriza o Google a vender os espaços;
    - a meta tag `google-adsense-account` em todas as páginas.
+
+   Como o site é cadastrado pelo domínio raiz, o AdSense procura o `ads.txt` em `https://estudenem.com.br/ads.txt`.
+   Ele já responde nesse endereço, porque os dois hostnames (com e sem `www`) estão ligados ao app no passo 6.
 
    Na tela **Conectar seu site** do AdSense, use o método **Snippet de metatag** ou **ads.txt**. O "código do
    AdSense" não serve: o script só carrega com a permissão do visitante, e o robô de verificação não o veria.
@@ -216,7 +232,8 @@ tem páginas públicas:
 O servidor já entrega o texto dessas páginas no HTML, com título e descrição próprios, para os robôs que não
 executam JavaScript. Também publica `robots.txt` e `sitemap.xml`. Cadastre o sitemap no
 [Google Search Console](https://search.google.com/search-console) para as páginas aparecerem nas buscas, que são a
-principal fonte de visitas.
+principal fonte de visitas. Logo depois da emissão do certificado HTTPS, o Search Console pode mostrar "Não foi
+possível buscar o sitemap". O erro se resolve sozinho quando o Google tenta de novo; não é preciso reenviar.
 
 **Regras que derrubam contas do AdSense:**
 
