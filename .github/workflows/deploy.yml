@@ -17,15 +17,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
       - run: dotnet test Estudenem.sln
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
+          # Node que compila o Angular 17 (o mesmo do Dockerfile). As actions em si já rodam no Node 24.
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
@@ -41,19 +42,19 @@ jobs:
     outputs:
       image: ${{ steps.name.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
       - id: name
         # O registro exige o nome em minúsculas.
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/estudenem" >> "$GITHUB_OUTPUT"
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
@@ -72,7 +73,7 @@ jobs:
     permissions:
       id-token: write # login na Azure por OIDC, sem senha guardada no GitHub
     steps:
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
