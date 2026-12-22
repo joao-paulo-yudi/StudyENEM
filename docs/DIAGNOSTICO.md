@@ -173,14 +173,26 @@ depois: P(L) ← P(L | resposta) + (1 − P(L | resposta))·T
 | g acerto casual | P(acerto) de quem está em θ = −1 (≈ 400 pontos) | TRI do item |
 | s descuido | 1 − P(acerto) de quem está em θ = +1 (≈ 600 pontos) | TRI do item |
 | g, s sem parâmetros TRI | 0,2 e 0,3 | 1 em 5 alternativas; descuido moderado |
-| Esquecimento | o domínio volta em direção a P(L₀) com meia-vida de 90 dias | |
-| Evidência insuficiente | menos de 3 respostas | sinalizado como "poucas respostas" |
+| Limite de g e s | no máximo 0,3 cada | evita o modelo degenerado (Baker; Corbett; Aleven, 2008) |
+| Esquecimento | só o domínio acima de P(L₀) volta em direção a P(L₀), com meia-vida de 90 dias | |
+| Evidência insuficiente | menos de 3 respostas | sinalizado como "poucas respostas" e no máximo prioridade média |
 
 Assim, acertar uma questão fácil prova pouco e errar uma muito difícil pesa pouco. Um conteúdo dominado há meses e
 nunca revisto volta a subir no plano.
 
-**Prioridade no plano:** alta abaixo de 40% de domínio, média abaixo de 70%, baixa a partir de 70%. Os itens são
-ordenados por 1 − domínio. O **índice de dificuldade** da monografia continua calculado e exibido em cada item.
+Dois cuidados evitam conclusões erradas:
+
+- **Esquecimento só para baixo.** O esquecimento puxa o domínio de volta ao valor inicial apenas quando ele está
+  acima desse valor. Sem esse cuidado, um conteúdo com muitos erros antigos "subiria" até 30% só com o passar do
+  tempo, como se o estudante tivesse aprendido sem estudar.
+- **Limite no chute e no descuido.** Com g ou s altos, errar passa a ser compatível com dominar (o modelo
+  degenerado descrito por Baker, Corbett e Aleven, 2008), e 16 erros em 16 questões chegavam a 36% de domínio.
+  Com os dois limitados a 0,3, errar sempre nunca aumenta o domínio estimado.
+
+**Prioridade no plano:** alta abaixo de 40% de domínio, média abaixo de 70%, baixa a partir de 70%. Um conteúdo
+com menos de 3 respostas fica no máximo em prioridade média, porque a estimativa ainda reflete mais o valor inicial
+do que o estudante. Os itens são ordenados primeiro pela faixa de prioridade e, dentro dela, por 1 − domínio, para
+que um item de prioridade média nunca apareça acima de um de prioridade alta. O **índice de dificuldade** da monografia continua calculado e exibido em cada item.
 
 > **Decisão que altera o comportamento avaliado no TCC.** Na versão avaliada, o plano era ordenado pelo índice
 > de dificuldade bruto. A troca resolve a limitação 1 do [CONTEXTO.md](CONTEXTO.md) (o índice ignora o tamanho da
@@ -248,6 +260,8 @@ simulado; as chaves do dicionário são os códigos das habilidades) e `byBnccUn
 
 ## Referências
 
+- BAKER, R. S. J. d.; CORBETT, A. T.; ALEVEN, V. More accurate student modeling through contextual estimation of
+  slip and guess probabilities in Bayesian knowledge tracing. In: *ITS 2008*. Springer, 2008. p. 406–415.
 - CORBETT, A. T.; ANDERSON, J. R. Knowledge tracing: modeling the acquisition of procedural knowledge. *User
   Modeling and User-Adapted Interaction*, v. 4, p. 253–278, 1995.
 - PARDOS, Z. A.; HEFFERNAN, N. T. KT-IDEM: introducing item difficulty to the knowledge tracing model. In:
