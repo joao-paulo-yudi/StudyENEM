@@ -19,7 +19,7 @@ um resumo da monografia.
 |---|---|
 | RF01 | Cadastro e login por e-mail/senha com token JWT e **login com a conta Google** (veja [Login com Google](#login-com-google)). A integração com a Microsoft ainda não foi feita, e o botão dela não é exibido |
 | RF02 | Simulado **geral** no formato do ENEM (até a prova completa de 180 questões, na ordem do caderno) ou **focado** em uma área ou conteúdo; escolha da língua estrangeira |
-| RF03 / RF09 | Banco com a **prova completa do ENEM 2022** (185 questões com inglês e espanhol), organizado por área, disciplina, conteúdo, habilidade e ano, com gabarito oficial e dificuldade TRI |
+| RF03 / RF09 | Banco com as **provas completas do ENEM de 2017 a 2023** (1.270 questões; inglês só em 2022 e 2023), organizado por área, disciplina, conteúdo, habilidade e ano, com gabarito oficial e dificuldade TRI |
 | RF04 | Correção automática com desempenho por área e por conteúdo (tabela `resultado`) |
 | RF05 | Dashboard: taxa de acerto por área, evolução temporal geral e por área, comparação com o simulado anterior |
 | RF06 | Plano de estudos priorizado pelo índice de dificuldade de cada conteúdo, com tempo de estudo e número de questões sugeridos, **videoaulas, exercícios e materiais recomendados** para cada conteúdo, **cronograma semanal** e botão para treinar o conteúdo (veja [Recomendação de materiais](#recomendação-de-materiais)) |
@@ -143,8 +143,8 @@ com o banco no **Neon** (PostgreSQL gerenciado, plano grátis). A cada merge em 
 
 Os anúncios do **Google AdSense** pagam a hospedagem. Eles ficam desligados até `Ads__PublisherId` ser
 configurado, só carregam com o consentimento do usuário e são sempre não personalizados. Para o AdSense e os
-buscadores há páginas públicas, sem login: a inicial (`/`), as questões do ENEM (`/enem/2022`) e uma página por
-questão. O servidor entrega o texto delas já no HTML e publica `robots.txt` e `sitemap.xml`.
+buscadores há páginas públicas, sem login: a inicial (`/`), as questões de cada edição do ENEM (`/enem/2023`, `/enem/2022`…) e uma
+página por questão. O servidor entrega o texto delas já no HTML e publica `robots.txt` e `sitemap.xml`.
 
 Passo a passo (domínio, banco, Azure, publicação automática, AdSense e como escalar): [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -160,8 +160,9 @@ aplicadas automaticamente quando a API sobe:
 | `LoginComGoogle` | Colunas do login social em `usuario` |
 | `RecursosDeEstudo` | Tabela `recurso` e a curadoria de fontes de estudo (`Sql/recursos_estudo.sql`) |
 | `ConsentimentoLgpd` | Colunas do aceite em `usuario`: versão e data dos termos, faixa etária e autorização do responsável |
+| `CargaEnem2017` … `CargaEnem2023` | Uma carga por edição (2017 a 2021 e 2023), cada uma com o seu `Sql/enem_<ano>.sql` |
 
-As questões ficam no banco, carregadas por esse script. As **imagens são arquivos** em
+As questões ficam no banco, carregadas por esses scripts. As **imagens são arquivos** em
 `backend/src/Estudenem.Api/wwwroot/midia/`, servidos pelo backend em `/midia`, que é o caminho usado no Markdown das
 questões. Tanto o script quanto as imagens são gerados pelo importador a partir de dados públicos, principalmente do
 INEP (veja [backend/tools/enem-import/README.md](backend/tools/enem-import/README.md)).
@@ -193,7 +194,7 @@ CORS para o `ng serve` em `http://localhost:4200`.
 ### Testes
 
 ```bash
-dotnet test Estudenem.sln   # na raiz; inclui a validação da TRI contra 48 notas oficiais do ENEM 2022
+dotnet test Estudenem.sln   # na raiz; inclui a validação da TRI contra 264 notas oficiais do ENEM (2017 a 2023)
 ```
 
 ### Frontend
@@ -210,7 +211,7 @@ npm start
 
 ```bash
 cd backend
-python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em src/Estudenem.Infrastructure/Persistence/Migrations/Sql/
+python tools/enem-import/importar_enem.py [ANO ...]   # reescreve os scripts de carga em src/Estudenem.Infrastructure/Persistence/Migrations/Sql/
 ```
 
 > Uma migration já aplicada não roda de novo. Depois de regenerar o script, recrie o banco (`docker compose down -v`).
