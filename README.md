@@ -19,10 +19,13 @@ um resumo da monografia.
 |---|---|
 | RF01 | Cadastro e login por e-mail/senha com token JWT e **login com a conta Google** (veja [Login com Google](#login-com-google)). A integração com a Microsoft ainda não foi feita, e o botão dela não é exibido |
 | RF02 | Simulado **geral** no formato do ENEM (até a prova completa de 180 questões, na ordem do caderno) ou **focado** em uma área ou conteúdo; escolha da língua estrangeira |
-| RF03 / RF09 | Banco com a **prova completa do ENEM 2022** (185 questões com inglês e espanhol), organizado por área, disciplina, conteúdo, habilidade e ano, com gabarito oficial e dificuldade TRI |
+| RF03 / RF09 | Banco com as **provas completas do ENEM de 2017 a 2023** (1.270 questões; inglês só em 2022 e 2023), organizado pela **BNCC** (área → componente curricular → objeto de conhecimento, 79 objetos), habilidade da matriz do ENEM e ano, com gabarito oficial e dificuldade TRI |
 | RF04 | Correção automática com desempenho por área e por conteúdo (tabela `resultado`) |
 | RF05 | Dashboard: taxa de acerto por área, evolução temporal geral e por área, comparação com o simulado anterior |
-| RF06 | Plano de estudos priorizado pelo índice de dificuldade de cada conteúdo, com tempo de estudo e número de questões sugeridos, **videoaulas, exercícios e materiais recomendados** para cada conteúdo, **cronograma semanal** e botão para treinar o conteúdo (veja [Recomendação de materiais](#recomendação-de-materiais)) |
+| RF06 | Plano de estudos priorizado pelo **domínio estimado** de cada conteúdo (Bayesian Knowledge Tracing), com o índice de dificuldade exibido ao lado, tempo de estudo e número de questões sugeridos, a **aula da própria plataforma**, **videoaulas, exercícios e materiais recomendados** para cada conteúdo, as **habilidades fundamentais a reforçar**, **cronograma semanal** e botão para treinar (veja [Recomendação de materiais](#recomendação-de-materiais)) |
+| Diagnóstico | **Habilidades fundamentais** (leitura de texto, gráficos, tabelas, mapas e imagens; cálculo, proporção, unidades, álgebra, geometria; argumentação e método científico): cada questão é associada às habilidades que exige (matriz Q) e o desempenho é comparado ao esperado pela TRI para a proficiência do estudante (veja [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md)) |
+| Materiais | **91 aulas próprias** (uma por objeto de conhecimento e uma por habilidade fundamental), públicas em `/materiais`, com exemplo resolvido, erros comuns, resumo e exercícios |
+| Como funciona | Página pública `/como-funciona` explicando Learning Analytics, TRI, BNCC, o diagnóstico de habilidades, o domínio estimado e o processo de criação da plataforma |
 | RF08 | Histórico completo; cada simulado abre o resultado detalhado |
 | RF10 | Cronômetro com tempo limite (3 min por questão), alerta no fim e envio automático |
 | RNF03 | Endpoints protegidos por JWT; cada estudante só acessa os próprios dados |
@@ -45,10 +48,21 @@ A origem dos dados, a metodologia de classificação e a validação da TRI est�
 
 ## Recomendação de materiais
 
-Cada conteúdo do plano de estudos vem com videoaulas, exercícios e materiais de apoio. As fontes ficam na tabela
+Cada conteúdo do plano de estudos começa pela **aula do EstudEnem**: um texto próprio, versionado no repositório
+(`backend/src/Estudenem.Infrastructure/Materials/Conteudo/<CÓDIGO>.md`, embutido no assembly), com objetivos, ideia
+central, conceitos, exemplo resolvido, como o tema cai no ENEM, erros comuns, quadro-resumo e exercícios com
+respostas. Há uma aula por objeto de conhecimento da BNCC e uma por habilidade fundamental; o cabeçalho de cada
+arquivo liga a aula ao código do conteúdo ou da habilidade.
+
+```
+GET /api/materials          # índice público: habilidades fundamentais e depois os conteúdos por área
+GET /api/materials/MAT-PRO  # aula completa, em Markdown
+```
+
+Além da aula, cada conteúdo vem com videoaulas, exercícios e materiais de apoio externos. As fontes ficam na tabela
 `recurso`, curadas por disciplina, e o que é guardado é a **fonte**, não um vídeo específico: a coluna `url_modelo`
 tem um marcador `{consulta}` que a API troca pelo nome do conteúdo em que o estudante mais erra. Assim a
-recomendação cobre os 58 conteúdos do banco, acompanha o catálogo de questões quando ele cresce e não depende de
+recomendação cobre os 79 objetos de conhecimento do banco, acompanha o catálogo de questões quando ele cresce e não depende de
 links que saem do ar.
 
 Cada conteúdo recebe até quatro vídeos (os canais da disciplina e, por último, a busca geral do YouTube), três
@@ -57,12 +71,14 @@ próprio conteúdo, depois as da disciplina e por fim as gerais. Para incluir um
 `recurso` — nenhum código muda.
 
 ```
-GET /api/studyplan    # plano completo: conteúdos, esforço sugerido, recomendações e cronograma
+GET /api/studyplan    # plano completo: conteúdos, domínio estimado, habilidades a reforçar, recomendações e cronograma
+GET /api/diagnosis    # diagnóstico das habilidades fundamentais: prioridades, grupos, evolução e unidades da BNCC
 ```
 
 O cronograma distribui os conteúdos mais críticos em seis dias de estudo, mandando cada um para o dia mais vago que
 ainda não tem a sua área — a semana não concentra a mesma matéria num dia só — até que todos cheguem a cerca de duas
-horas. O domingo fecha com um simulado e a revisão dos erros.
+horas. As habilidades fundamentais em dificuldade entram como tarefas de prática (aula da habilidade + simulado
+focado nas questões que a exigem). O domingo fecha com um simulado e a revisão dos erros.
 
 ## Clonando o projeto
 
@@ -143,8 +159,8 @@ com o banco no **Neon** (PostgreSQL gerenciado, plano grátis). A cada merge em 
 
 Os anúncios do **Google AdSense** pagam a hospedagem. Eles ficam desligados até `Ads__PublisherId` ser
 configurado, só carregam com o consentimento do usuário e são sempre não personalizados. Para o AdSense e os
-buscadores há páginas públicas, sem login: a inicial (`/`), as questões do ENEM (`/enem/2022`) e uma página por
-questão. O servidor entrega o texto delas já no HTML e publica `robots.txt` e `sitemap.xml`.
+buscadores há páginas públicas, sem login: a inicial (`/`), as questões de cada edição do ENEM (`/enem/2023`, `/enem/2022`…), uma
+página por questão, os materiais de estudo (`/materiais` e uma página por aula) e `/como-funciona`. O servidor entrega o texto delas já no HTML e publica `robots.txt` e `sitemap.xml`.
 
 Passo a passo (domínio, banco, Azure, publicação automática, AdSense e como escalar): [docs/DEPLOY.md](docs/DEPLOY.md).
 
@@ -160,8 +176,10 @@ aplicadas automaticamente quando a API sobe:
 | `LoginComGoogle` | Colunas do login social em `usuario` |
 | `RecursosDeEstudo` | Tabela `recurso` e a curadoria de fontes de estudo (`Sql/recursos_estudo.sql`) |
 | `ConsentimentoLgpd` | Colunas do aceite em `usuario`: versão e data dos termos, faixa etária e autorização do responsável |
+| `CargaEnem2017` … `CargaEnem2023` | Uma carga por edição (2017 a 2021 e 2023), cada uma com o seu `Sql/enem_<ano>.sql` |
+| `TaxonomiaBncc` | Executa `Sql/bncc_taxonomia.sql`: troca os conteúdos pelos 13 componentes e 79 objetos de conhecimento da BNCC (com código, unidade temática, habilidades EM13 e resumo), reclassifica as questões, cria `componente` (12 habilidades fundamentais e 5 eixos cognitivos) e a matriz Q `questao_componente` |
 
-As questões ficam no banco, carregadas por esse script. As **imagens são arquivos** em
+As questões ficam no banco, carregadas por esses scripts. As **imagens são arquivos** em
 `backend/src/Estudenem.Api/wwwroot/midia/`, servidos pelo backend em `/midia`, que é o caminho usado no Markdown das
 questões. Tanto o script quanto as imagens são gerados pelo importador a partir de dados públicos, principalmente do
 INEP (veja [backend/tools/enem-import/README.md](backend/tools/enem-import/README.md)).
@@ -193,7 +211,7 @@ CORS para o `ng serve` em `http://localhost:4200`.
 ### Testes
 
 ```bash
-dotnet test Estudenem.sln   # na raiz; inclui a validação da TRI contra 48 notas oficiais do ENEM 2022
+dotnet test Estudenem.sln   # na raiz; inclui a validação da TRI contra 264 notas oficiais do ENEM (2017 a 2023)
 ```
 
 ### Frontend
@@ -210,7 +228,7 @@ npm start
 
 ```bash
 cd backend
-python tools/enem-import/importar_enem.py   # reescreve os scripts de carga em src/Estudenem.Infrastructure/Persistence/Migrations/Sql/
+python tools/enem-import/importar_enem.py [ANO ...]   # reescreve os scripts de carga em src/Estudenem.Infrastructure/Persistence/Migrations/Sql/
 ```
 
 > Uma migration já aplicada não roda de novo. Depois de regenerar o script, recrie o banco (`docker compose down -v`).
@@ -225,9 +243,9 @@ O backend segue a **Clean Architecture**, com as dependências apontando sempre 
 
 | Projeto | Responsabilidade | Depende de |
 |---|---|---|
-| `Estudenem.Domain` | Entidades e regras puras: TRI (`TriScorer`), indicadores (`PerformanceCalculator`), seleção de questões, prioridade e cronograma do plano (`StudyPlanner`), recomendação de materiais, regras de aceite (LGPD) | — |
-| `Estudenem.Application` | Casos de uso (`AuthService`, `ExamService`, `DashboardService`, `StudyPlanService`, `AccountService`, ...), DTOs, portas (`IApplicationDbContext`, `IPasswordHasher`, `IAccessTokenIssuer`, `IGoogleIdentityVerifier`) e exceções tipadas | Domain |
-| `Estudenem.Infrastructure` | EF Core + PostgreSQL (um `IEntityTypeConfiguration` por entidade, migrations), PBKDF2, emissão de JWT, validação do Google, carga de demonstração | Application |
+| `Estudenem.Domain` | Entidades e regras puras: TRI (`TriScorer`), indicadores (`PerformanceCalculator`), diagnóstico de habilidades (`FoundationalSkillDiagnosis`), domínio estimado (`KnowledgeTracing`), seleção de questões, prioridade e cronograma do plano (`StudyPlanner`), recomendação de materiais, regras de aceite (LGPD) | — |
+| `Estudenem.Application` | Casos de uso (`AuthService`, `ExamService`, `DashboardService`, `StudyPlanService`, `DiagnosisService`, `MaterialService`, `AccountService`, ...), DTOs, portas (`IApplicationDbContext`, `IPasswordHasher`, `IAccessTokenIssuer`, `IGoogleIdentityVerifier`) e exceções tipadas | Domain |
+| `Estudenem.Infrastructure` | EF Core + PostgreSQL (um `IEntityTypeConfiguration` por entidade, migrations), catálogo das aulas em Markdown, PBKDF2, emissão de JWT, validação do Google, carga de demonstração | Application |
 | `Estudenem.Api` | Controllers finos, composição (DI), autenticação, *rate limiting* no login/cadastro, erros no formato **ProblemDetails** (RFC 9457), health check | Infrastructure |
 
 Pacotes e versões ficam centralizados em `Directory.Packages.props`; analisadores e regras de compilação em
@@ -246,11 +264,11 @@ StudyENEM/
 ├── backend/
 │   ├── src/
 │   │   ├── Estudenem.Domain/          # Entities/, Analytics/, Exams/, StudyPlans/, Legal/, Common/
-│   │   ├── Estudenem.Application/     # Auth/, Account/, Questions/, Exams/, Dashboard/, StudyPlans/, Common/
-│   │   ├── Estudenem.Infrastructure/  # Persistence/ (AppDbContext, Configurations/, Migrations/ + Sql/, Seed/), Security/
+│   │   ├── Estudenem.Application/     # Auth/, Account/, Questions/, Exams/, Dashboard/, StudyPlans/, Diagnosis/, Materials/, Common/
+│   │   ├── Estudenem.Infrastructure/  # Persistence/ (AppDbContext, Configurations/, Migrations/ + Sql/, Seed/), Materials/Conteudo/ (aulas), Security/
 │   │   └── Estudenem.Api/             # Controllers/, Http/ (pipeline, ProblemDetails, rate limit), wwwroot/midia/
-│   ├── tests/Estudenem.Tests/         # xUnit: validação da TRI, seleção de questões, plano de estudos, LGPD
-│   └── tools/enem-import/             # importador dos dados do ENEM (Python) que gera o SQL da carga
+│   ├── tests/Estudenem.Tests/         # xUnit: validação da TRI, diagnóstico, knowledge tracing, materiais, plano de estudos, LGPD
+│   └── tools/enem-import/             # importador dos dados do ENEM e classificador BNCC/matriz Q (Python) que geram o SQL da carga
 ├── Dockerfile                         # imagem única de produção (API + Angular), veja docs/DEPLOY.md
 ├── deploy/azure/provisionar.sh        # cria a infraestrutura no Azure Container Apps (Cloud Shell)
 ├── .github/workflows/deploy.yml       # testes, imagem no GHCR e publicação a cada merge em main
@@ -258,6 +276,6 @@ StudyENEM/
 │   └── src/app/
 │       ├── core/      # models/, api/, auth/ (sessão JWT, guard, interceptor, Google), http/, charts/, utils/, legal/
 │       ├── shared/    # ui/ (logo, ícones), layout/ (cabeçalho, rodapé), chart, Markdown, aviso de cookies, aceite, anúncios
-│       └── features/  # inicio e enem (públicas), login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
+│       └── features/  # inicio, enem, materiais e como-funciona (públicas), login, home, simulado, resultado, desempenho, plano, questoes, conta, legal
 └── docker-compose.yml
 ```

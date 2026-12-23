@@ -185,8 +185,9 @@ A receita dos anúncios paga a hospedagem, o banco e o domínio. Os anúncios fi
    ```
 
    Um bloco serve todas as telas. Para medir cada tela separadamente, crie um bloco para ela e configure
-   `Ads__Slots__<tela>`, que tem prioridade sobre o padrão. As telas são `inicio`, `questoes`, `questao`, `home`,
-   `resultado`, `desempenho` e `plano`.
+   `Ads__Slots__<tela>`, que tem prioridade sobre o padrão. As telas são `inicio`, `questoes`, `questao`,
+   `materiais`, `material`, `home`, `resultado`, `desempenho` e `plano`. O bloco fica sempre no fim da tela, depois
+   do conteúdo e dos botões; não há anúncio no simulado, no login, na conta, no Como funciona nem nas páginas legais.
 5. Não ative os **anúncios automáticos** (Auto ads) no AdSense. Eles inseririam anúncios em qualquer lugar,
    inclusive durante o simulado, e sem respeitar o consentimento do aviso de cookies.
 

@@ -44,9 +44,11 @@ Fechar o ciclo **simulado → diagnóstico → plano de estudos** num só lugar:
    com ou sem cronômetro.
 2. **Diagnóstico**: acertos por área e por conteúdo, nota estimada pela TRI na escala do ENEM (com
    erro-padrão), evolução ao longo dos simulados e tempo médio por questão.
-3. **Plano de estudos**: conteúdos ordenados pelo índice de dificuldade (proporção de erros no histórico),
-   com prioridade, tempo sugerido, videoaulas, exercícios e materiais de fontes gratuitas (Khan Academy,
-   Brasil Escola, INEP), cronograma semanal e um atalho "Treinar" que abre um simulado daquele conteúdo.
+3. **Plano de estudos**: conteúdos ordenados pelo domínio estimado (veja [Depois da monografia](#depois-da-monografia);
+   na versão avaliada, pelo índice de dificuldade), com prioridade, tempo sugerido, a aula da própria
+   plataforma, videoaulas, exercícios e materiais de fontes gratuitas (Khan Academy, Brasil Escola, INEP),
+   as habilidades fundamentais a reforçar, cronograma semanal e um atalho "Treinar" que abre um simulado
+   daquele conteúdo ou habilidade.
 
 **Público-alvo:** quem se prepara para o ENEM de forma autônoma, sem cursinho ou professor orientando o
 que estudar (concluintes do ensino médio, muitas vezes trabalhando, e quem vai refazer a prova),
@@ -58,15 +60,21 @@ Este é o ponto de escopo mais importante do projeto, e a monografia insiste nel
 
 - É **personalização baseada em desempenho**: o histórico de respostas decide quais conteúdos aparecem,
   em que ordem e com quais materiais.
-- **Não diagnostica a causa do erro.** O sistema sabe *em que conteúdo* o estudante erra, não *por quê*
-  (lacuna conceitual? dificuldade de ler um gráfico? de articular áreas?).
+- **Não diagnostica a causa do erro, mas dá indícios.** Na versão avaliada, o sistema sabia apenas *em que
+  conteúdo* o estudante erra. Desde dezembro de 2026, ele também aponta **habilidades fundamentais** (ler
+  gráficos, interpretar textos, fazer contas…) em que o estudante acerta menos do que a TRI prevê para a
+  proficiência dele. Isso é um indício estatístico, não um diagnóstico da causa: a associação das questões às
+  habilidades é automática e não foi revisada à mão (veja [DIAGNOSTICO.md](DIAGNOSTICO.md)).
 - **Não é adaptativo.** As questões de um simulado não mudam conforme as respostas, e o plano não se
   reajusta conforme o estudante o cumpre.
 - **Não há evidência de melhora da aprendizagem.** As avaliações mediram percepção numa única sessão. Não
   escreva no app nem na documentação que o EstudEnem "melhora a nota".
 
-No ciclo de Learning Analytics de Elias (2011), a plataforma cobre **seleção, captura, agregação e relato,
-e uso** dos dados. **Predição e refinamento** não foram implementados.
+No ciclo de Learning Analytics de Elias (2011), a versão avaliada cobria **seleção, captura, agregação e
+relato, e uso** dos dados; **predição e refinamento** não estavam implementados. Desde dezembro de 2026 a
+**predição é parcial**: um modelo de Bayesian Knowledge Tracing estima a probabilidade de domínio de cada
+conteúdo, e é ela que ordena o plano. O refinamento (reajustar o modelo com o resultado das intervenções)
+continua fora.
 
 ### Métricas de desempenho
 
@@ -86,10 +94,14 @@ Questões em branco contam como erro, como no ENEM.
 - Modelo logístico unidimensional de **três parâmetros** (discriminação, dificuldade, acerto casual), com
   os parâmetros oficiais dos itens divulgados pelo INEP nos microdados.
 - Proficiência estimada por **EAP** (média a posteriori), com priori normal padrão e 40 pontos de quadratura.
-- Conversão para a escala do ENEM por uma transformação linear por área, estimada por regressão com as
-  notas oficiais de 3.000 participantes por área da edição de 2022. **Erro quadrático médio de 0,03 ponto**
-  em relação à nota oficial, equivalente ao arredondamento do INEP.
-- Um teste automatizado confere a nota de 48 participantes reais (12 por área), com tolerância de 0,2 ponto.
+- Conversão para a escala do ENEM por uma transformação linear por área e edição, estimada por regressão
+  com as notas oficiais de 3.000 participantes por área. **Erro quadrático médio de 0,03 ponto** em relação
+  à nota oficial, equivalente ao arredondamento do INEP.
+- **Controle de qualidade:** em seis áreas (2017 CH, CN e MT; 2018 CN; 2019 MT; 2020 LC) os parâmetros
+  publicados pelo INEP não reproduzem a nota oficial (erro de 14 a 60 pontos), embora o gabarito confira.
+  Essas áreas ficam sem nota TRI naquela edição; as questões continuam valendo para acertos e para o índice.
+- Um teste automatizado confere a nota de 264 participantes reais (12 por área com escala em cada edição),
+  com tolerância de 0,2 ponto.
 - Itens que o INEP excluiu da nota continuam respondíveis, mas não entram no cálculo.
 - **Cuidado de leitura:** em simulados curtos a estimativa puxa para perto de 500 pontos (efeito da
   priori) e o erro-padrão cresce. A nota de um simulado parcial é uma estimativa da proficiência na área,
@@ -99,13 +111,23 @@ Detalhes e validação em [backend/tools/enem-import/README.md](../backend/tools
 
 ### O banco de questões
 
-- Prova do **ENEM 2022**, a edição mais recente com todas as questões disponíveis em fontes públicas:
-  **185 questões** (as 180 da prova e as 5 da segunda língua estrangeira).
+- Provas do **ENEM de 2017 a 2023**, as edições no formato atual com texto em fontes públicas:
+  **1.270 questões**, as 180 de cada prova e, em 2022 e 2023, as 5 da segunda língua estrangeira. De 2017
+  a 2021 não há as questões de inglês (nenhuma fonte pública tem o texto delas). 2024 ficou de fora: a única
+  fonte textual é a versão para ledor, com a matemática escrita por extenso.
 - Enunciados, alternativas e imagens da API pública enem.dev, completados pelo conjunto de dados da
-  Maritaca AI para as questões de inglês. Gabarito, habilidade e parâmetros da TRI vêm dos microdados do
-  INEP. As alternativas foram conferidas com os cadernos oficiais.
-- Classificação em **15 disciplinas e 58 conteúdos**: 79 questões pela própria habilidade do INEP, 69 por
-  palavras-chave da Matriz de Referência e 37 corrigidas em revisão manual (Humanas, Natureza e Matemática).
+  Maritaca AI (inglês de 2022 e 2023) e por questões transcritas dos cadernos oficiais. Gabarito, habilidade
+  e parâmetros da TRI vêm dos microdados do INEP. As alternativas de 2022 e 2023 foram conferidas com os
+  cadernos oficiais.
+- Classificação pela **BNCC**: 4 áreas, 13 componentes curriculares e **79 objetos de conhecimento** (cada um
+  com código, unidade temática, habilidades EM13 e resumo). A reclassificação usa a habilidade do INEP, o
+  conteúdo anterior e palavras-chave (`classificar_bncc.py`); as 37 correções manuais de 2022 da versão
+  anterior foram levadas em conta, mas a nova classificação ainda não foi revista à mão.
+- **Matriz Q:** cada questão também é associada às habilidades fundamentais que exige (12, como leitura de
+  gráficos, cálculo e argumentação) e aos eixos cognitivos do ENEM: 2.970 associações, 1,34 habilidade por
+  questão em média. Mesma ressalva: automática, sem revisão manual.
+- No simulado, o estudante sorteia questões entre todas as edições ou escolhe uma edição; com 180 questões,
+  faz a prova inteira na ordem do caderno.
 - Gerado pelo importador em Python (`backend/tools/enem-import/`) como script SQL e carregado por
   migration. As imagens ficam em `backend/src/Estudenem.Api/wwwroot/midia/`.
 
@@ -121,13 +143,17 @@ Navegador ──► Nginx (SPA Angular + proxy reverso) ──► API ASP.NET Co
   autenticação, um serviço de API por recurso, gráficos com Chart.js e navegação no topo da tela.
 - **Backend** ([repositório](https://github.com/joao-paulo-yudi/StudyENEM-backend), submódulo `backend/`):
   API REST em C# em quatro camadas (Clean Architecture): **Domain** com as entidades e as regras puras
-  (`TriScorer`, `PerformanceCalculator`, `QuestionSelector`, `StudyPlanner`, `StudyResourceRecommender`),
+  (`TriScorer`, `PerformanceCalculator`, `FoundationalSkillDiagnosis`, `KnowledgeTracing`, `QuestionSelector`,
+  `StudyPlanner`, `StudyResourceRecommender`),
   **Application** com os casos de uso e os DTOs, **Infrastructure** com EF Core, segurança e carga de
   demonstração, e **Api** com controladores finos, erros em ProblemDetails e limite de tentativas no login.
   Testes xUnit em `tests/Estudenem.Tests`.
-- **Banco:** 12 entidades em três grupos: atividade do estudante (`usuario`, `simulado`, `resposta`,
+- **Banco:** 12 entidades do DER em três grupos: atividade do estudante (`usuario`, `simulado`, `resposta`,
   `resultado`), banco de questões (`area`, `disciplina`, `conteudo`, `habilidade`, `questao`,
-  `alternativa`) e apoio às análises (`escala_tri`, `recurso`). Nomes de tabelas e colunas em português.
+  `alternativa`) e apoio às análises (`escala_tri`, `recurso`), mais `componente` e `questao_componente`
+  (matriz Q), criadas depois da monografia. Nomes de tabelas e colunas em português.
+- **Aulas:** 91 textos em Markdown (`Estudenem.Infrastructure/Materials/Conteudo/`), embutidos no assembly
+  e servidos em `/api/materials`.
 - **Segurança:** JWT assinado com HMAC-SHA256 (expira em 8 h), senhas com PBKDF2-SHA256 e sal, login com
   Google pelo Google Identity Services (o backend valida o token), credenciais em variáveis de ambiente.
 - **Implantação:** Docker Compose com três serviços (banco, API, frontend), imagens em múltiplos estágios e
@@ -160,6 +186,17 @@ A monografia descreve a versão avaliada em outubro de 2026. Desde então, o rep
   inteligente", promessa de melhora da média).
 - **Processo:** fluxo `main` ← `develop` ← branches de trabalho, Conventional Commits em português e PRs
   obrigatórios ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+- **Sugestão da banca: dificuldades além do conteúdo** (detalhes em [DIAGNOSTICO.md](DIAGNOSTICO.md)):
+  - categorias trocadas pelas da **BNCC** (trabalho futuro 4);
+  - **matriz Q** com 12 habilidades fundamentais e os 5 eixos cognitivos, e diagnóstico pelo **resíduo da TRI**
+    (acerto observado × esperado para a proficiência do estudante), com evolução ao longo do tempo
+    (trabalho futuro 3, "indicadores por habilidade e por tipo de suporte");
+  - **domínio estimado** por Bayesian Knowledge Tracing (KT-IDEM), que passa a ordenar o plano;
+  - **91 aulas próprias**, uma por objeto de conhecimento e uma por habilidade, ligadas ao plano;
+  - página pública **Como funciona** (`/como-funciona`), que explica LA, TRI, BNCC, o diagnóstico e o
+    processo de criação.
+
+  Nada disso passou pelas avaliações da monografia: são funcionalidades novas, sem evidência de uso.
 
 Observação: as avaliações da monografia tiveram só participantes com 18 anos ou mais, por exigência do
 Comitê de Ética. O app agora aceita adolescentes a partir de 13 anos com autorização do responsável, mas
@@ -168,18 +205,24 @@ esse público nunca avaliou a plataforma.
 ### Limitações conhecidas (não "conserte" sem discutir)
 
 1. **O índice de dificuldade ignora o tamanho da amostra.** Um erro em uma questão (índice 1,00) empata com
-   quinze erros em quinze questões. Hoje o total de questões só serve de desempate na ordenação. A
-   monografia propõe uma estimativa suavizada, `d = (e + k·p) / (n + k)`, com `p` sendo a taxa de erro do
-   estudante na área e `k` o peso dessa referência (com `k = 2` e `p = 0,5`: 1 de 1 → 0,67; 15 de 15 →
-   0,94), e sinalizar conteúdos com menos de três questões como evidência insuficiente. **Não implementada.**
-   Qualquer mudança aqui altera um resultado discutido no TCC: proponha antes.
-2. **O índice não explica o erro.** Ele é calculado por conteúdo. A habilidade da Matriz de Referência já
-   está no banco e permitiria indicadores por habilidade; registrar o tipo de suporte da questão (texto,
-   gráfico, tabela, esquema, imagem) permitiria separar lacuna conceitual de dificuldade de leitura.
-3. **Banco pequeno:** só a edição de 2022, o que limita a precisão do índice e da TRI em simulados curtos.
+   quinze erros em quinze questões. A monografia propõe uma estimativa suavizada, `d = (e + k·p) / (n + k)`.
+   **Situação (dezembro de 2026):** o índice continua calculado e exibido exatamente como na monografia. O que
+   mudou é a **ordenação do plano**, que agora usa o domínio estimado pelo Bayesian Knowledge Tracing: ele leva
+   em conta quantas questões foram respondidas, a dificuldade TRI de cada uma e a ordem das respostas, e
+   conteúdos com menos de três respostas aparecem como "poucas respostas". Isso **altera o comportamento
+   avaliado no TCC** (a prioridade não é mais o índice bruto); se a banca preferir, a ordenação antiga volta
+   chamando `StudyPlanner.BuildItems` sem o domínio (`mastery: null`) no `StudyPlanService`: o planejador cai
+   no índice de dificuldade e nas faixas originais (`FromDifficulty`).
+2. **O índice não explica o erro.** **Situação (dezembro de 2026):** parcialmente resolvida pela matriz Q e
+   pelo diagnóstico de habilidades fundamentais ([DIAGNOSTICO.md](DIAGNOSTICO.md)), que separam dificuldade de
+   leitura (texto, gráfico, tabela, mapa, imagem), de matemática básica e de raciocínio da lacuna de conteúdo.
+   A associação questão → habilidade é automática (palavras-chave, habilidade do INEP e imagens) e ainda não
+   foi revisada à mão nem validada com especialistas.
+3. **Banco incompleto:** sete edições (2017 a 2023), sem o inglês de 2017 a 2021 e sem nota TRI em seis
+   áreas; a classificação por conteúdo só foi revista à mão em 2022.
 4. **Celular fora das avaliações**, embora a persona use o celular como dispositivo principal.
 5. **Público avaliado ≠ público-alvo:** ninguém nas avaliações estava se preparando para o ENEM.
-6. **99 imagens** de questões ainda sem descrição em texto (acessibilidade).
+6. **571 imagens** de questões (99 delas de 2022) ainda sem descrição em texto (acessibilidade).
 
 ---
 
@@ -350,3 +393,8 @@ do texto.
 | TAM3 | *Technology Acceptance Model 3*: facilidade de uso, utilidade e intenção de uso |
 | PU1 | O problema de visibilidade da tela inicial, achado central da avaliação heurística |
 | CEP-IFSP | Comitê de Ética em Pesquisa do IFSP, que aprovou as avaliações |
+| BNCC | Base Nacional Comum Curricular; aqui, a taxonomia área → componente → objeto de conhecimento |
+| Habilidade fundamental | Competência transversal exigida pela questão (ler gráfico, calcular, argumentar…), independente do conteúdo |
+| Matriz Q | Tabela que associa cada questão às habilidades que ela exige (Tatsuoka, 1983) |
+| Resíduo da TRI | Diferença entre a taxa de acerto observada e a esperada pela TRI para a proficiência do estudante |
+| BKT / KT-IDEM | *Bayesian Knowledge Tracing*, modelo que estima a probabilidade de domínio a partir da sequência de respostas; a variante IDEM usa a dificuldade de cada item |
